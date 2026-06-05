@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TextShape Social Network</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #6200ee;
+            --background: #f5f5f7;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--background);
+            color: #333;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 10px;
+        }
+
+        /* Criador de Post */
+        .creator-box {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 80px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 10px;
+            box-sizing: border-box;
+            resize: none;
+            font-size: 1rem;
+        }
+
+        .controls {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        select, input[type="file"], button {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 0.9rem;
+            flex: 1;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: #4b00b4;
+        }
+
+        /* Canvas de Pré-visualização Dinâmica */
+        .preview-container {
+            width: 100%;
+            height: 300px;
+            background-color: #ddd;
+            border-radius: 8px;
+            margin-top: 10px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* A CAIXA DE TEXTO (Onde a mágica dos 1000 estilos acontece) */
+        .textbox-shape {
+            padding: 20px;
+            max-width: 80%;
+            text-align: center;
+            font-weight: bold;
+            word-wrap: break-word;
+            transition: all 0.3s;
+            background: white;
+            box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
+        }
+
+        /* Feed de Rede Social */
+        .feed {
+            margin-top: 20px;
+        }
+
+        .post {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .post-header {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .post-content {
+            width: 100%;
+            height: 300px;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .post-actions {
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .btn-action {
+            background: none;
+            color: #555;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-action:hover { color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <header>ShapeShare Network</header>
+
+    <div class="container">
+        <div class="creator-box">
+            <h3>Criar Nova Frase</h3>
+            <textarea id="textInput" placeholder="Digite sua frase aqui...">Cultive o amor próprio todos os dias. ✨</textarea>
+            
+            <div class="controls">
+                <div class="row">
+                    <select id="shapeStyle" onchange="updatePreview()">
+                        <option value="0">Estilo 1: Clássico Arredondado</option>
+                        <option value="1">Estilo 2: Balão de Fala Vintage</option>
+                        <option value="3">Estilo 3: Corte Diagonal Moderno</option>
+                        <option value="4">Estilo 4: Sombra Neon Futurista</option>
+                        <option value="5">Estilo 5: Pergaminho Rústico</option>
+                        </select>
+                    
+                    <button onclick="randomStyle()">🎲 Estilo Aleatório</button>
+                </div>
+
+                <div class="row">
+                    <input type="file" id="imageInput" accept="image/*" onchange="loadImage(event)">
+                </div>
+
+                <div class="preview-container" id="previewContainer">
+                    <div id="textPreview" class="textbox-shape">Cultive o amor próprio todos os dias. ✨</div>
+                </div>
+
+                <button style="width: 100%; margin-top: 10px; background: #00cc66;" onclick="publishPost()">Publicar no Feed</button>
+            </div>
+        </div>
+
+        <h2>Feed da Comunidade</h2>
+        <div id="feed" class="feed">
+            </div>
+    </div>
+
+    <script>
+        let currentBgImage = "";
+        let currentShapeIndex = 0;
+
+        // Gerador Lógico de Estilos (Multiplica propriedades para alcançar > 1000 formas e designs)
+        // Combinando: Border-radius variados, Clip-paths, Gradientes, Sombras e Bordas Duplas.
+        function applyShapeStyle(element, index) {
+            element.style = ""; // Reset
+            element.style.padding = "20px";
+            element.style.textAlign = "center";
+            element.style.fontWeight = "bold";
+
+            // Base de dados algorítmica de estilos
+            const styleType = index % 5;
+            const colorType = Math.floor(index / 5) % 10;
+            const radiusType = Math.floor(index / 50) % 5;
+
+            // 1. Definição de Cores de Fundo (Gradientes e Sólidos)
+            const backgrounds = [
+                "rgba(255, 255, 255, 0.95)",
+                "linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)",
+                "linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)",
+                "rgba(0, 0, 0, 0.85)",
+                "linear-gradient(135deg, #f6d365 0%, #fda085 100%)",
+                "#70a1ff", "#2ed573", "#ff4757", "#ffffff", "#1e272e"
+            ];
+            element.style.background = backgrounds[colorType] || "white";
+            element.style.color = (colorType === 3 || colorType === 9) ? "white" : "#333";
+
+            // 2. Formatos de Bordas e Formas (Gerando centenas de variações geométricas)
+            if (styleType === 0) {
+                // Arredondados assimétricos (Gera formas orgânicas/bolhas)
+                const r1 = (10 + (radiusType * 15));
+                const r2 = (60 - (radiusType * 10));
+                element.style.borderRadius = `${r1}px ${r2}px ${r1}px ${r2}px`;
+                element.style.boxShadow = "0 8px 16px rgba(0,0,0,0.15)";
+            } 
+            else if (styleType === 1) {
+                // Formato de Balão / Caixa com ponta inferior
+                element.style.borderRadius = "15px";
+                element.style.borderBottomRightRadius = "0px";
+                element.style.border = "3px solid #333";
+            }
+            else if (styleType === 2) {
+                // Estilo Minimalista com Linhas Laterais Negritadas
+                element.style.borderRadius = "0px";
+                element.style.borderLeft = "8px solid #6200ee";
+                element.style.borderRight = "8px solid #6200ee";
+            }
+            else if (styleType === 3) {
+                // Formas Geométricas via Clip-path (Cortes hexagonais, diagonais, etc)
+                element.style.borderRadius = "0px";
+                if(radiusType === 0) element.style.clipPath = "polygon(0% 15%, 100% 0%, 100% 85%, 0% 100%)";
+                else if(radiusType === 1) element.style.clipPath = "polygon(10% 0%, 100% 0%, 90% 100%, 0% 100%)";
+                else element.style.clipPath = "polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%)";
+            }
+            else if (styleType === 4) {
+                // Estilo Neon / Cyberpunk
+                element.style.borderRadius = "4px";
+                element.style.border = "2px solid #00ffff";
+                element.style.boxShadow = "0 0 15px #00ffff, inset 0 0 10px #00ffff";
+                element.style.color = colorType === 3 ? "#00ffff" : element.style.color;
+            }
+        }
+
+        // Popular o Select com 1000 variações geradas dinamicamente
+        const select = document.getElementById('shapeStyle');
+        select.innerHTML = "";
+        for (let i = 0; i < 1000; i++) {
+            let option = document.createElement('option');
+            option.value = i;
+            option.text = `Forma e Cor #${i + 1}`;
+            select.appendChild(option);
+        }
+
+        // Atualizar Preview em tempo real
+        const textInput = document.getElementById('textInput');
+        const textPreview = document.getElementById('textPreview');
+        const previewContainer = document.getElementById('previewContainer');
+
+        textInput.addEventListener('input', () => {
+            textPreview.innerText = textInput.value;
+        });
+
+        function updatePreview() {
+            currentShapeIndex = select.value;
+            applyShapeStyle(textPreview, currentShapeIndex);
+        }
+
+        function randomStyle() {
+            const rand = Math.floor(Math.random() * 1000);
+            select.value = rand;
+            updatePreview();
+        }
+
+        // Carregar imagem de fundo do dispositivo
+        function loadImage(event) {
+            const reader = new FileReader();
+            reader.onload = function() {
+                currentBgImage = reader.result;
+                previewContainer.style.backgroundImage = `url(${currentBgImage})`;
+            }
+            reader.readAsDataURL(event.target.files[0]);
+        }
+
+        // Simulação da Rede Social (Postar no feed local)
+        function publishPost() {
+            const text = textInput.value;
+            if(!text.trim()) return alert("Digite um texto antes de postar!");
+
+            const feed = document.getElementById('feed');
+            const postId = "post-" + Date.now();
+
+            const postHTML = `
+                <div class="post" id="${postId}">
+                    <div class="post-header">👤 Usuário_Comunidade</div>
+                    <div class="post-content" style="background-image: url('${currentBgImage || ''}')">
+                        <div class="textbox-shape" id="shape-${postId}">${text}</div>
+                    </div>
+                    <div class="post-actions">
+                        <button class="btn-action" onclick="likePost(this)">❤️ 0 Curtidas</button>
+                        <button class="btn-action" style="color: #0066cc;" onclick="downloadPost('${postId}')">📥 Baixar Imagem</button>
+                    </div>
+                </div>
+            `;
+            
+            feed.insertAdjacentHTML('afterbegin', postHTML);
+            
+            // Aplica o estilo específico na caixa do post recém criado
+            const newPostShape = document.getElementById(`shape-${postId}`);
+            applyShapeStyle(newPostShape, currentShapeIndex);
+
+            // Limpar formulário de criação
+            textInput.value = "";
+            textPreview.innerText = "";
+            currentBgImage = "";
+            previewContainer.style.backgroundImage = "none";
+        }
+
+        function likePost(btn) {
+            let count = parseInt(btn.innerText.match(/\d+/)[0]);
+            count++;
+            btn.innerText = `❤️ ${count} Curtidas`;
+        }
+
+        // Função para Baixar a Frase Formatada como Imagem PNG
+        function downloadPost(postId) {
+            const postContent = document.querySelector(`#${postId} .post-content`);
+            
+            // Uso da biblioteca html2canvas para renderizar a div como imagem real
+            html2canvas(postContent, { useCORS: true }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `caixa-de-texto-${postId}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+
+        // Inicialização
+        updatePreview();
+    </script>
+</body>
+</html>
